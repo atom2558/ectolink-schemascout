@@ -1,6 +1,8 @@
 # EctoLink SchemaScout
 
-**Release candidate 0.1.0rc1.** Python 3.10+ intended; this candidate is locally tested on Linux Python 3.13. Windows validation is a separate release gate. Other platforms and versions are not qualified.
+[Run a reproducible fictional example](examples/QUICKSTART.md) · [Report a bug](https://github.com/kristianalbertyn-svg/ectolink-schemascout/issues/new/choose)
+
+**Release candidate 0.1.0rc1.** Python 3.10+ intended; Linux and Windows maintainer acceptance completed on Python 3.13 (one optional Windows symlink test skipped). Other platforms and versions are not qualified.
 
 Inventory top-level CSV headers and sample-derived lexical types. Compare snapshots to find additions, removals, column order or observed type changes. No value samples are exported.
 
