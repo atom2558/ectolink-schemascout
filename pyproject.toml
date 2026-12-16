@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools==82.0.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ectolink-schemascout"
+version = "0.1.0rc1"
+description = "Offline sampled CSV schema snapshots and drift reports"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+
+[project.urls]
+Repository = "https://github.com/kristianalbertyn-svg/ectolink-schemascout"
+Issues = "https://github.com/kristianalbertyn-svg/ectolink-schemascout/issues"
+
+[project.scripts]
+ectolink-schemascout = "ectolink_schemascout:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

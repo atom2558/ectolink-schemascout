@@ -1,0 +1,2 @@
+include README.md SECURITY.md CHANGELOG.md CONTRIBUTING.md
+recursive-include tests *.py
