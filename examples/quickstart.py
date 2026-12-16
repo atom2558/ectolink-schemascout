@@ -37,7 +37,20 @@ def schemascout(root):
     cli(root,'schemascout','scan','data','--output','after.json')
     r=cli(root,'schemascout','diff','before.json','after.json',expected=1)
     require(r['changed']==['sales.csv'], 'Expected schema drift')
-    return r
+    sample_data = root/'sample_data'; sample_data.mkdir()
+    csv = sample_data/'fictional.csv'
+    first_hundred = 'value\n' + '1\n' * 100
+    put(sample_data, 'fictional.csv', first_hundred + '2\n')
+    for limit in (100, 101):
+        cli(root,'schemascout','scan','sample_data','--sample',limit,'--output',f'before-{limit}.json')
+    put(sample_data, 'fictional.csv', first_hundred + 'changed\n')
+    for limit in (100, 101):
+        cli(root,'schemascout','scan','sample_data','--sample',limit,'--output',f'after-{limit}.json')
+    low=cli(root,'schemascout','diff','before-100.json','after-100.json')
+    high=cli(root,'schemascout','diff','before-101.json','after-101.json',expected=1)
+    require(low['changed']==[], 'Default sample should miss row 101')
+    require(high['changed']==['fictional.csv'], 'Larger sample should detect row 101')
+    return {'column_drift': r, 'sample_100': low, 'sample_101': high}
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)

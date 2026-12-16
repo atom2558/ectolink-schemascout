@@ -11,4 +11,6 @@ python -I examples/quickstart.py
 
 Expected: `status` is `PASS`. A newly added currency column is detected as schema drift. The demonstration includes deliberate negative outcomes that the script verifies; it is not a performance benchmark.
 
+The script also creates a separate fictional CSV with 101 data rows. It changes the type of row 101 from an integer to text between snapshots. Both sides of each comparison use the same limit: `--sample 100` produces an unchanged diff (exit 0), while `--sample 101` reports `fictional.csv` as changed (exit 1). Run `python -I examples/quickstart.py` to reproduce both results in a fresh temporary directory. Observed types describe only sampled rows; neither outcome certifies complete data quality or the absence of changes elsewhere in a file.
+
 For contributors, install the checked-out source (`python -m pip install --no-deps .`) in a separate virtual environment, run `python -I -m unittest discover -s tests -v`, then run `python -I examples/quickstart.py --development`. The development flag explicitly permits the installed source version instead of the pinned public version. Review [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) before submitting reports. Use sanitized fictional examples only.
