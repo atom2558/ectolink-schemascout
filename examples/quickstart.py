@@ -35,8 +35,20 @@ def schemascout(root):
     cli(root,'schemascout','scan','data','--output','before.json')
     put(data,'sales.csv','region,amount,currency\nNorth,100.00,ZAR\n')
     cli(root,'schemascout','scan','data','--output','after.json')
-    r=cli(root,'schemascout','diff','before.json','after.json',expected=1)
-    require(r['changed']==['sales.csv'], 'Expected schema drift')
+    put(data, 'sales.csv', 'amount,region\n100.00,North\n')
+    cli(root, 'schemascout', 'scan', 'data', '--output', 'reordered.json')
+    comparisons = {
+        'column_reorder': ('before.json', 'reordered.json'),
+        'column_drift': ('before.json', 'after.json'),
+        'column_removal': ('after.json', 'before.json'),
+    }
+    expected = {'added': [], 'removed': [], 'changed': ['sales.csv']}
+    evidence = {}
+    for case, (old, new) in comparisons.items():
+        result = cli(root, 'schemascout', 'diff', old, new, expected=1)
+        require(result == expected, f'{case}: unexpected file diff {result}')
+        evidence[case] = result
+
     sample_data = root/'sample_data'; sample_data.mkdir()
     csv = sample_data/'fictional.csv'
     first_hundred = 'value\n' + '1\n' * 100
@@ -50,7 +62,7 @@ def schemascout(root):
     high=cli(root,'schemascout','diff','before-101.json','after-101.json',expected=1)
     require(low['changed']==[], 'Default sample should miss row 101')
     require(high['changed']==['fictional.csv'], 'Larger sample should detect row 101')
-    return {'column_drift': r, 'sample_100': low, 'sample_101': high}
+    return {**evidence, 'sample_100': low, 'sample_101': high}
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
