@@ -5,6 +5,24 @@ class Tests(unittest.TestCase):
     def test_drift(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t); a=p/'a.csv';b=p/'b.csv';a.write_text('id,amount\n001,2\n002,3\n');b.write_text('x\n1\n');old=scan(p);self.assertEqual(old['files']['a.csv']['columns'][0]['observed'],['text']);a.write_text('amount,id\n2,001\n3,002\n');b.unlink();(p/'c.csv').write_text('a\n3\n');new=scan(p);r=diff(old,new);self.assertEqual(r['added'],['c.csv']);self.assertEqual(r['removed'],['b.csv']);self.assertEqual(r['changed'],['a.csv']);self.assertEqual(scan(p),new)
+
+    def test_column_changes_report_only_the_changed_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            path = root / 'routes.csv'
+            path.write_text('origin,destination\nOak,Pine\n', encoding='utf-8')
+            original = scan(root)
+            # Both columns contain text, so only the header order changes.
+            path.write_text('destination,origin\nPine,Oak\n', encoding='utf-8')
+            reordered = scan(root)
+            path.write_text('origin,destination,via\nOak,Pine,Elm\n', encoding='utf-8')
+            extended = scan(root)
+
+            expected = {'added': [], 'removed': [], 'changed': ['routes.csv']}
+            self.assertEqual(diff(original, reordered), expected)
+            self.assertEqual(diff(original, extended), expected)
+            self.assertEqual(diff(extended, original), expected)
+
     def test_mixed_and_missing(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t);(p/'x.csv').write_text('a,b\n1,\nhello,2.3\n');r=scan(p)['files']['x.csv'];self.assertEqual(r['columns'][0]['observed'],['integer','text']);self.assertEqual(r['columns'][1]['missing'],1);self.assertEqual(r['sample_rows'],2)
