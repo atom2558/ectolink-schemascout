@@ -8,6 +8,37 @@ class Tests(unittest.TestCase):
     def test_mixed_and_missing(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t);(p/'x.csv').write_text('a,b\n1,\nhello,2.3\n');r=scan(p)['files']['x.csv'];self.assertEqual(r['columns'][0]['observed'],['integer','text']);self.assertEqual(r['columns'][1]['missing'],1);self.assertEqual(r['sample_rows'],2)
+    def test_header_only_and_missing_cells(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            csv = root / 'observations.csv'
+            header = 'item,quantity,remark\n'
+            csv.write_text(header, encoding='utf-8')
+            header_snapshot = scan(root)
+            empty = header_snapshot['files'][csv.name]
+            self.assertEqual(empty['sample_rows'], 0)
+            self.assertEqual(empty['columns'], [
+                {'name': name, 'observed': [], 'missing': 0}
+                for name in ('item', 'quantity', 'remark')
+            ])
+            csv.write_text(header + 'map,2,\ncompass,,\n', encoding='utf-8')
+            populated_snapshot = scan(root)
+            populated = populated_snapshot['files'][csv.name]
+            self.assertEqual(populated['sample_rows'], 2)
+            self.assertEqual(populated['columns'], [
+                {'name': 'item', 'observed': ['text'], 'missing': 0},
+                {'name': 'quantity', 'observed': ['integer'], 'missing': 1},
+                {'name': 'remark', 'observed': [], 'missing': 2},
+            ])
+            self.assertNotEqual(empty['schema_sha256'], populated['schema_sha256'])
+            self.assertEqual(diff(header_snapshot, populated_snapshot)['changed'], [csv.name])
+            csv.write_text(header + 'map,2,\ncompass,,\nmarker,3,\ncord,,\n', encoding='utf-8')
+            grown_snapshot = scan(root)
+            grown = grown_snapshot['files'][csv.name]
+            self.assertEqual(grown['sample_rows'], 4)
+            self.assertEqual([column['missing'] for column in grown['columns']], [0, 2, 4])
+            self.assertEqual(populated['schema_sha256'], grown['schema_sha256'])
+            self.assertEqual(diff(populated_snapshot, grown_snapshot)['changed'], [])
     def test_bad_schema(self):
         with tempfile.TemporaryDirectory() as t:
             p=Path(t);a=p/'x.csv'
